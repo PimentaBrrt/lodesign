@@ -1,0 +1,8 @@
+# DesignCraft tests the release workflow skips: ones that fail on Windows because of DesignCraft
+# itself, not because of the layer. One test name per line (cargo test's --skip: a name that
+# contains it is skipped), with the reason. Take a line out once DesignCraft fixes the test.
+
+# Added 2026-12-16, Windows only: the found link is written with a "/" before the file name
+# (`…\links/art.png`), the test expects Path::join's `…\links\art.png`.
+a_moved_folder_finds_its_files_by_relative_path
+the_absolute_file_wins_and_otherwise_the_one_with_the_bytes

@@ -1,0 +1,16 @@
+LoDesign app icon (designcraft.svg, designcraft-small.svg and every file derived from them in
+this directory: designcraft-1024.png, designcraft-macos-512.png, designcraft.ico, hicolor/).
+
+Original artwork made for LoDesign: a purple Shetland sheepdog in a pink beanie, holding a
+pencil, before a laid-out page, on a cream-to-peach field. No third-party material. Licensed like
+the rest of the project, under either of
+
+  * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  * MIT license (https://opensource.org/licenses/MIT)
+
+at your option.
+
+designcraft.icns and the nightly icons (macOS and the Launcher's nightly only) are not replaced:
+they are still DesignCraft's.
+
+Regenerate the derived files with packaging/icons.sh.

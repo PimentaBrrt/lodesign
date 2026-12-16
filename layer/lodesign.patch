@@ -1,0 +1,628 @@
+diff --git a/apps/designcraft-cli/src/main.rs b/apps/designcraft-cli/src/main.rs
+index ab404a9..809986d 100644
+--- a/apps/designcraft-cli/src/main.rs
++++ b/apps/designcraft-cli/src/main.rs
+@@ -82,14 +82,9 @@ Options:
+ Prints {"completed": n, "results": [...]}, plus failedIndex / failedCommand / error and a
+ non-zero exit when a step fails."#;
+ 
+-/// The links line under the usage block.
++/// The links line under the usage block: none in LoDesign, which has no website or community of its own.
+ fn usage_footer() -> String {
+-    format!(
+-        "\nCommunity: {}  ·  {}  ·  {}",
+-        designcraft_engine::links::DISCORD,
+-        designcraft_engine::links::APP_PAGE,
+-        designcraft_engine::links::GITHUB
+-    )
++    String::new()
+ }
+ 
+ /// stdout went away. A reader that stopped early (a closed pipe) ends the program quietly, as
+diff --git a/apps/designcraft-cli/tests/it/args.rs b/apps/designcraft-cli/tests/it/args.rs
+index c8f0a60..c535c04 100644
+--- a/apps/designcraft-cli/tests/it/args.rs
++++ b/apps/designcraft-cli/tests/it/args.rs
+@@ -85,8 +85,8 @@ fn with_no_arguments_it_prints_the_usage_block_and_fails() {
+ fn help_goes_to_stdout_and_succeeds_in_all_three_spellings() {
+     let long = run(&["--help"]).succeeded("--help");
+     assert!(long.starts_with("usage: designcraft-cli run"), "{long:?}");
+-    // The community links are under the usage block, for someone who has nowhere else to ask.
+-    assert!(long.contains("Community:") && long.contains("discord"), "{long:?}");
++    // LoDesign has no community links to put under the usage block.
++    assert!(!long.contains("Community:") && !long.contains("discord"), "{long:?}");
+     for spelling in ["-h", "help"] {
+         assert_eq!(run(&[spelling]).succeeded(spelling), long, "{spelling} prints the same help");
+     }
+diff --git a/apps/designcraft/build.rs b/apps/designcraft/build.rs
+index 7795e0a..76da386 100644
+--- a/apps/designcraft/build.rs
++++ b/apps/designcraft/build.rs
+@@ -88,10 +88,10 @@ fn main() {
+     res.set_icon(build_channel::windows_icon_path(nightly))
+         .set("ProductName", if nightly { "LoDesign Nightly" } else { "LoDesign" })
+         .set("FileDescription", if nightly { "LoDesign Nightly page layout" } else { "LoDesign page layout" })
+-        .set("CompanyName", "Learning Machines LLC")
+-        .set("LegalCopyright", "Copyright (c) the LoDesign authors. MIT OR Apache-2.0.")
+-        .set("OriginalFilename", "designcraft.exe")
+-        .set("InternalName", "designcraft");
++        .set("CompanyName", "LoDesign")
++        .set("LegalCopyright", "Copyright (c) the DesignCraft authors (LoDesign is a modified fork). MIT OR Apache-2.0.")
++        .set("OriginalFilename", "LoDesign.exe")
++        .set("InternalName", "LoDesign");
+     if nightly {
+         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
+         res.set("ProductVersion", &built_version);
+diff --git a/apps/designcraft/src/main.rs b/apps/designcraft/src/main.rs
+index 3c984da..831a4cf 100644
+--- a/apps/designcraft/src/main.rs
++++ b/apps/designcraft/src/main.rs
+@@ -663,12 +663,10 @@ fn main() -> std::process::ExitCode {
+                 // The craft UI framework's runtime, before the context's first pass (it refuses to install
+                 // inside one): the whole interface is the framework's.
+                 app.install_native_framework(&cc.egui_ctx, cc);
+-                if nightly {
+-                    // Installed and updated by the Launcher: never check the stable feed from here.
+-                    app.set_updates_managed(Some("ArtCraft Launcher"));
+-                } else {
+-                    app.set_startup_update_check(true);
+-                }
++                // LoDesign is installed and updated by its installer's daily task, a nightly build too: never check
++                // DesignCraft's feed from here, which would offer DesignCraft's builds.
++                let _ = nightly;
++                app.set_updates_managed(Some(designcraft_ui_egui::updates_ui::INSTALLER));
+                 if let Some(line) = restarted.or_else(|| created.status_line()) {
+                     app.status(line);
+                 }
+diff --git a/crates/engine/src/cmd/inspect.rs b/crates/engine/src/cmd/inspect.rs
+index dc1020d..645881d 100644
+--- a/crates/engine/src/cmd/inspect.rs
++++ b/crates/engine/src/cmd/inspect.rs
+@@ -10,7 +10,7 @@ pub fn specs() -> Vec<CommandSpec> {
+     vec![
+         cmd!(query "document.inspect", "Inspect Document", [], None, "{} → pages, spreads, items, stories (with overset), styles, swatches, selection", has_doc, inspect),
+         cmd!(query "app.links", "Community & Project Links", [], None,
+-            "{} → {discord, website, appPage, github, issues} (ArtCraft Discord, website, LoDesign page and repository)", always, |_, _| Ok(crate::links::all())),
++            "{} → {} (LoDesign has no website or community links)", always, |_, _| Ok(crate::links::all())),
+         cmd!(query "document.list", "List Documents", [], None, "{}", always, |s, _| {
+             let preview = s.new_document_preview();
+             Ok(json!(s
+diff --git a/crates/engine/src/links.rs b/crates/engine/src/links.rs
+index be6c2a2..d9f00c2 100644
+--- a/crates/engine/src/links.rs
++++ b/crates/engine/src/links.rs
+@@ -1,4 +1,6 @@
+-//! ArtCraft community and project links (Help menu, About, start screen, CLI, MCP).
++//! ArtCraft community and project links (Help menu, About, start screen, CLI, MCP). LoDesign has no
++//! website or community of its own: the constants stay for DesignCraft's code, but `all` and `get`
++//! give none of them, so no menu, command or agent offers them.
+ 
+ use serde_json::{Value, json};
+ 
+@@ -15,27 +17,14 @@ pub const GITHUB: &str = "https://github.com/storytold/designcraft";
+ /// Where to report bugs and request features.
+ pub const ISSUES: &str = "https://github.com/storytold/designcraft/issues";
+ 
+-/// All links as JSON (the `app.links` command).
++/// All links as JSON (the `app.links` command): none in LoDesign.
+ pub fn all() -> Value {
+-    json!({
+-        "discord": DISCORD,
+-        "website": WEBSITE,
+-        "appPage": APP_PAGE,
+-        "github": GITHUB,
+-        "issues": ISSUES,
+-    })
++    json!({})
+ }
+ 
+-/// A link by key (`discord`, `website`, `appPage`, `github`, `issues`).
+-pub fn get(key: &str) -> Option<&'static str> {
+-    Some(match key {
+-        "discord" => DISCORD,
+-        "website" => WEBSITE,
+-        "appPage" => APP_PAGE,
+-        "github" => GITHUB,
+-        "issues" => ISSUES,
+-        _ => return None,
+-    })
++/// A link by key: none in LoDesign (DesignCraft has `discord`, `website`, `appPage`, `github`, `issues`).
++pub fn get(_key: &str) -> Option<&'static str> {
++    None
+ }
+ 
+ #[cfg(test)]
+@@ -47,9 +36,10 @@ mod tests {
+         assert!(APP_PAGE.ends_with(&format!("/apps/{APP}")));
+         assert!(GITHUB.ends_with(&format!("/storytold/{APP}")));
+         assert!(ISSUES.starts_with(GITHUB));
++        // LoDesign offers none of them.
+         for k in ["discord", "website", "appPage", "github", "issues"] {
+-            assert!(get(k).is_some_and(|u| u.starts_with("https://")), "{k}");
+-            assert_eq!(all()[k], get(k).unwrap());
++            assert!(get(k).is_none(), "{k}");
+         }
++        assert_eq!(all(), json!({}));
+     }
+ }
+diff --git a/crates/mcp/src/server.rs b/crates/mcp/src/server.rs
+index f241f09..8450682 100644
+--- a/crates/mcp/src/server.rs
++++ b/crates/mcp/src/server.rs
+@@ -61,13 +61,8 @@ struct LoDesignTools {
+ 
+ impl Tools for LoDesignTools {
+     fn instructions(&self) -> String {
+-        format!(
+-            "{INSTRUCTIONS} Backend: {}. Community: {} (Discord), {} (app page), {} (source). The `app.links` command returns these links.",
+-            self.backend.describe(),
+-            designcraft_engine::links::DISCORD,
+-            designcraft_engine::links::APP_PAGE,
+-            designcraft_engine::links::GITHUB
+-        )
++        // LoDesign has no website or community of its own: no links for the agent to pass on.
++        format!("{INSTRUCTIONS} Backend: {}.", self.backend.describe())
+     }
+ 
+     fn list(&mut self) -> Vec<Value> {
+@@ -106,7 +101,7 @@ impl Server {
+     pub fn new(backend: Box<dyn Backend>) -> Self {
+         let info = Info { name: "designcraft", title: "LoDesign", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
+         let options =
+-            Options { website_url: Some(designcraft_engine::links::APP_PAGE.to_string()), tool_errors_as_results: true, strict_request_ids: true };
++            Options { website_url: None, tool_errors_as_results: true, strict_request_ids: true };
+         Self(craft_mcp_server::Server::new(info, LoDesignTools { backend }).with_options(options))
+     }
+ 
+diff --git a/crates/ui-egui/src/about.rs b/crates/ui-egui/src/about.rs
+index e38e23c..5f21f6b 100644
+--- a/crates/ui-egui/src/about.rs
++++ b/crates/ui-egui/src/about.rs
+@@ -1,56 +1,29 @@
+-//! Help › About LoDesign: tabs About · Contributors · Models. About is the splash with the
+-//! ArtCraft mark, version, and community links (Discord first and largest), plus the other ArtCraft
+-//! apps; Contributors and Models are the compiled-in credits (`crate::credits`).
++//! Help › About LoDesign: tabs About · Contributors · Models. About is the splash with LoDesign's
++//! icon and version (LoDesign has no website or community of its own: none of DesignCraft's links or
++//! its list of the other ArtCraft apps); Contributors and Models are the compiled-in credits
++//! (`crate::credits`).
+ 
+-use designcraft_engine::links;
+-use egui::{Color32, Rect, Stroke, pos2, vec2};
++use egui::{Color32, Rect, pos2, vec2};
+ use serde_json::json;
+ 
+ use crate::DesignApp;
+ 
+ /// ArtCraft brand blue (from `docs/brand/artcraft-mark.svg`).
+ pub const BRAND: Color32 = Color32::from_rgb(0x4e, 0x7b, 0xfb);
+-/// Discord's brand colour, used for the "Join our Discord" buttons (colour only; no Discord artwork).
+-pub const DISCORD: Color32 = Color32::from_rgb(0x58, 0x65, 0xf2);
+-
+-/// The ArtCraft mark outline (viewBox -10 -19.42 136.34 136.34), from `docs/brand/artcraft-mark.svg`.
+-const MARK_PATH: &str = "M104.28,49.49L81.55,0h-31.23l-3.17,4.76L14.75,53.63,0,75.85l21.55,21.55,63.79-36.94,16.99,37.04,14.01-21.74-12.06-26.27ZM32.89,65.66l32.42-48.87,10.91,23.77-43.32,25.09Z";
+-
+-/// The other ArtCraft apps (app-page slug, name, what it is) — same list as the README.
+-pub const SIBLINGS: &[(&str, &str, &str)] = &[
+-    ("photocraft", "PhotoCraft", "image editing"),
+-    ("vectorcraft", "VectorCraft", "vector illustration"),
+-    ("filmcraft", "FilmCraft", "video editing, color and sound"),
+-    ("lightcraft", "LightCraft", "photo library and raw development"),
+-    ("pdfcraft", "PdfCraft", "reading, organizing and protecting PDFs"),
+-    ("effectcraft", "EffectCraft", "motion graphics and visual effects"),
+-];
+-
+ /// The About window's tabs, in `UiState::about_tab` order (`help.about {tab}` names them in lowercase).
+ pub const ABOUT_TABS: [&str; 3] = ["About", "Contributors", "Models"];
+ 
+-/// Paint the ArtCraft mark into `rect` (square), rasterised once per size and cached, on a painter that is not a `Ui`'s (a framework picture's).
+-pub fn paint_mark_in(ctx: &egui::Context, painter: &egui::Painter, rect: Rect, color: Color32) {
+-    use designcraft_render::vello_cpu::{self, kurbo, peniko};
+-    let ppp = ctx.pixels_per_point();
+-    let px = ((rect.width().min(rect.height()) * ppp).round() as u32).clamp(8, 1024);
+-    let key = egui::Id::unique(("artcraft_mark", px, color.to_array()));
++/// Paint LoDesign's icon into `rect` (square), decoded once and cached, on a painter that is not a `Ui`'s (a
++/// framework picture's). DesignCraft paints the ArtCraft mark here, in `_color`; LoDesign shows its own icon.
++pub fn paint_mark_in(ctx: &egui::Context, painter: &egui::Painter, rect: Rect, _color: Color32) {
++    const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.designcraft.png");
++    let key = egui::Id::unique("lodesign_icon");
+     let tex: Option<egui::TextureHandle> = ctx.data(|d| d.get_temp(key));
+     let tex = tex.unwrap_or_else(|| {
+-        let mut rc = vello_cpu::RenderContext::new_with(px as u16, px as u16, vello_cpu::RenderSettings { num_threads: 0, ..Default::default() });
+-        let k = px as f64 / 136.34;
+-        rc.set_transform(kurbo::Affine::scale(k) * kurbo::Affine::translate((10.0, 19.42)));
+-        let [r, g, b, a] = color.to_srgba_unmultiplied();
+-        rc.set_paint(peniko::Color::from_rgba8(r, g, b, a));
+-        if let Ok(p) = kurbo::BezPath::from_svg(MARK_PATH) {
+-            rc.fill_path(&p);
+-        }
+-        rc.flush();
+-        let mut pm = vello_cpu::Pixmap::new(px as u16, px as u16);
+-        let mut res = vello_cpu::Resources::new();
+-        rc.render(&mut pm, &mut res);
+-        let ci = egui::ColorImage::from_rgba_premultiplied([px as usize, px as usize], pm.data_as_u8_slice());
+-        let t = crate::widgets::load_texture(ctx, "artcraft_mark", ci, egui::TextureOptions::LINEAR);
++        let image = designcraft_render::decode_pixmap(ICON_PNG)
++            .map(|pm| egui::ColorImage::from_rgba_premultiplied([usize::from(pm.width()), usize::from(pm.height())], pm.data_as_u8_slice()))
++            .unwrap_or_else(|| egui::ColorImage::filled([1, 1], Color32::TRANSPARENT));
++        let t = crate::widgets::load_texture(ctx, "lodesign_icon", image, egui::TextureOptions::LINEAR);
+         ctx.data_mut(|d| d.insert_temp(key, t.clone()));
+         t
+     });
+@@ -59,22 +32,6 @@ pub fn paint_mark_in(ctx: &egui::Context, painter: &egui::Painter, rect: Rect, c
+     painter.image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+ }
+ 
+-/// A speech-bubble glyph (drawn in code) for Discord buttons.
+-pub fn paint_chat_icon(p: &egui::Painter, c: egui::Pos2, s: f32, color: Color32) {
+-    let body = Rect::from_center_size(c - vec2(0.0, s * 0.06), vec2(s, s * 0.72));
+-    p.rect_filled(body, s * 0.24, color);
+-    let tail = vec![
+-        pos2(body.left() + s * 0.22, body.bottom() - 1.0),
+-        pos2(body.left() + s * 0.12, body.bottom() + s * 0.24),
+-        pos2(body.left() + s * 0.44, body.bottom() - 1.0),
+-    ];
+-    p.add(egui::Shape::convex_polygon(tail, color, Stroke::NONE));
+-    let eye = s * 0.09;
+-    let bg = if color.r() as u32 + color.g() as u32 + color.b() as u32 > 380 { DISCORD } else { Color32::WHITE };
+-    p.circle_filled(body.center() - vec2(s * 0.18, 0.0), eye, bg);
+-    p.circle_filled(body.center() + vec2(s * 0.18, 0.0), eye, bg);
+-}
+-
+ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
+     if !app.ui.about {
+         return;
+@@ -84,49 +41,20 @@ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
+ 
+ /// Help › About on the framework: a dialog with its three tabs, the same links, commands and credits.
+ mod framework {
+-    use super::{ABOUT_TABS, BRAND, DesignApp, SIBLINGS, json, links, paint_chat_icon, paint_mark_in};
++    use super::{ABOUT_TABS, BRAND, DesignApp, json, paint_mark_in};
+     use craft_ui_panels::dialog::Dialog as FrameworkDialog;
+     use craft_ui_panels::sections::{DialogRole, FooterButton};
+-    use craft_ui_widgets::buttons::{Button, Link};
++    use craft_ui_widgets::buttons::Button;
+     use craft_ui_widgets::choice::Segmented;
+     use craft_ui_widgets::contract::{Bind, Entry, LeastWidth, Politeness, Props as _, Show as _, ShowContainer as _, Sizing, announce};
+-    use craft_ui_widgets::display::{Divider, Picture, PictureSize, Shade, Text};
++    use craft_ui_widgets::display::{Picture, PictureSize, Shade, Text};
+     use craft_ui_widgets::layout_components::{Row, Stack};
+     use craft_ui_widgets::list::{ThumbAspect, ThumbSize};
+-    use craft_ui_widgets::primitives::{IconSpec, Span};
++    use craft_ui_widgets::primitives::Span;
+     use craft_ui_widgets::runtime::overlay::Backdrop;
+-    use craft_ui_widgets::style::{TypeRole, Variant};
++    use craft_ui_widgets::style::TypeRole;
+     use craft_ui_widgets::text::SelectableText;
+ 
+-    /// The speech bubble of the Discord buttons.
+-    #[derive(craft_ui::contract::MemoProps)]
+-    struct Chat;
+-
+-    impl craft_ui_widgets::primitives::Glyph for Chat {
+-        fn paint(
+-            &self,
+-            painter: &egui::Painter,
+-            _tokens: &craft_ui_widgets::style::UiTokens,
+-            rect: egui::Rect,
+-            color: egui::Color32,
+-            _mirrored: bool,
+-        ) {
+-            paint_chat_icon(painter, rect.center(), rect.width().min(rect.height()), color);
+-        }
+-    }
+-
+-    /// The Join our Discord button: the accent button with the speech bubble before its label; whether it was clicked.
+-    pub fn discord_button(ui: &mut egui::Ui, label: String, salt: &str) -> bool {
+-        let face = Chat;
+-        Button::new(label)
+-            .id_salt(salt.to_owned())
+-            .variant(Variant::PRIMARY)
+-            .icon(IconSpec::glyph(&face))
+-            .tooltip(links::DISCORD.to_owned())
+-            .show(ui)
+-            .clicked()
+-    }
+-
+     pub(super) fn show(app: &mut DesignApp, ctx: &egui::Context) {
+         let lang = app.ui.language.clone();
+         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
+@@ -174,7 +102,8 @@ mod framework {
+         }
+     }
+ 
+-    fn about_page(ui: &mut egui::Ui, lang: &str, open: &mut Option<&'static str>, urls: &mut Vec<String>) {
++    // LoDesign's About opens no link: `_open` and `_urls` stay empty.
++    fn about_page(ui: &mut egui::Ui, lang: &str, _open: &mut Option<&'static str>, _urls: &mut Vec<String>) {
+         let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
+         Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| paint_mark_in(cx.painter.ctx(), &cx.painter, rect, BRAND))
+             .id_salt("about_mark")
+@@ -201,42 +130,10 @@ mod framework {
+             Text::new(format!("nightly-v1 · {short}")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+         }
+         Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).sizing(Sizing::FillWidth).show(ui);
+-        Text::new(tr("Part of the ArtCraft suite of open creative tools.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+-        if discord_button(ui, tr("Join the ArtCraft Discord"), "about_discord") {
+-            *open = Some("discord");
+-        }
+-        Text::new(tr("discord.gg/artcraft — help, feedback and show-and-tell"))
+-            .role(TypeRole::Caption)
+-            .shade(Shade::Muted)
+-            .sizing(Sizing::FillWidth)
+-            .show(ui);
+-        Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
+-            for (text, key) in [("LoDesign page", "appPage"), ("GitHub", "github"), ("getartcraft.com", "website"), ("Report an issue", "issues")]
+-            {
+-                if Link::new(tr(text)).url(links::get(key).unwrap_or_default().to_string()).id_salt(key).show(ui).clicked() {
+-                    *open = Some(key);
+-                }
+-            }
+-        });
+-        Divider::horizontal().show(ui);
+-        Text::new(tr("More ArtCraft apps")).role(TypeRole::BodyStrong).sizing(Sizing::FillWidth).show(ui);
+-        Row::new().id_salt("about_siblings").wrap(true).show(ui, |ui, _| {
+-            for (slug, name, what) in SIBLINGS {
+-                let url = format!("{}/apps/{slug}", links::WEBSITE);
+-                if Button::new((*name).to_owned()).id_salt(("about_sibling", *slug)).tooltip(format!("{} — {url}", tr(what))).show(ui).clicked() {
+-                    urls.push(url);
+-                }
+-            }
+-        });
+         Text::new(tr("Open source. No telemetry.")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+     }
+ }
+ 
+-/// The Join our Discord button as a framework component (see [`framework::discord_button`]).
+-pub fn discord_framework(ui: &mut egui::Ui, label: String, salt: &str) -> bool {
+-    framework::discord_button(ui, label, salt)
+-}
+-
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+ mod tests {
+     use super::{DesignApp, Rect, json, pos2, vec2};
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index 52a49b6..bd6a232 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -423,7 +423,13 @@ impl DesignApp {
+         if self.custom_titlebar {
+             chrome::resize_borders(self, ui);
+         }
++        // LoDesign has no website of its own: a link to DesignCraft's site, repositories or community opens
++        // nothing ([`upstream_site`]).
+         for url in std::mem::take(&mut self.ui.pending_urls) {
++            if upstream_site(&url) {
++                self.ui.status = crate::i18n::tr(&self.ui.language, "LoDesign has no help page for this.").to_string();
++                continue;
++            }
+             ctx.open_url(egui::OpenUrl::new_tab(url));
+         }
+         crate::control::object_style_witness::finish(&ctx, self.ui.dialog.as_ref().is_some_and(|dialog| dialog.id == crate::object_style_dialog::ID));
+@@ -730,3 +736,23 @@ mod second_window_geometry_tests {
+         assert_eq!(at, None, "no position: the platform places it");
+     }
+ }
++
++/// DesignCraft's own pages: the ArtCraft website and docs, storytold's repositories and the Discord.
++pub(crate) fn upstream_site(url: &str) -> bool {
++    let rest = url.split_once("://").map_or(url, |(_, r)| r).to_ascii_lowercase();
++    let rest = rest.strip_prefix("www.").unwrap_or(&rest);
++    ["getartcraft.com", "discord.gg/", "discord.com/", "github.com/storytold/"].iter().any(|site| rest.starts_with(site))
++}
++
++#[cfg(test)]
++mod lodesign_link_tests {
++    #[test]
++    fn designcrafts_own_pages_stay_closed() {
++        for url in ["https://getartcraft.com/apps/designcraft", "https://www.getartcraft.com/x", "https://discord.gg/artcraft", "https://github.com/storytold/designcraft/issues"] {
++            assert!(super::upstream_site(url), "{url}");
++        }
++        for url in ["https://example.com/", "https://github.com/someone", "file:///C:/a.pdf"] {
++            assert!(!super::upstream_site(url), "{url}");
++        }
++    }
++}
+diff --git a/crates/ui-egui/src/chrome/start_screen.rs b/crates/ui-egui/src/chrome/start_screen.rs
+index 22a75b7..9c69c8c 100644
+--- a/crates/ui-egui/src/chrome/start_screen.rs
++++ b/crates/ui-egui/src/chrome/start_screen.rs
+@@ -62,8 +62,7 @@ fn recent_preview_texture(ctx: &egui::Context, path: &str, modified: Option<std:
+ mod framework {
+     use super::{DesignApp, START_SCREEN_RECENT, Tokens, json, recent_file_stat, recent_preview_texture};
+     use craft_behavior::{Metrics, NavShape, Roving, Sense};
+-    use craft_ui_panels::sections::GroupBox;
+-    use craft_ui_widgets::buttons::{Button, Link};
++    use craft_ui_widgets::buttons::Button;
+     use craft_ui_widgets::contract::{
+         BodyLayout, Common, Component, Container, ContainerProps, Cx, MeasureCx, PaintUi, Pointer as _, Props as _, Role, Scroll, Show as _,
+         ShowContainer as _, Sizing, clicked,
+@@ -209,35 +208,14 @@ mod framework {
+                         asks.push(Ask::Run("file.newSample", json!({})));
+                     }
+                 });
+-                GroupBox::new(tr("Join the ArtCraft community"), None).id_salt("start_community").show(ui, |ui, _| {
+-                    Row::new().id_salt("start_community_row").fill_width().show(ui, |ui, _| {
+-                        Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| {
+-                            crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect, crate::about::BRAND);
+-                        })
+-                        .id_salt("start_mark")
+-                        .extent(PictureSize::Thumb(ThumbSize::Large))
+-                        .show(ui);
+-                        Stack::new().id_salt("start_community_text").fill_width().show(ui, |ui, _| {
+-                            Text::new(tr("Get help, share your layouts and shape what we build next."))
+-                                .shade(Shade::Muted)
+-                                .sizing(Sizing::FillWidth)
+-                                .show(ui);
+-                            Row::new().id_salt("start_links").wrap(true).show(ui, |ui, _| {
+-                                for (text, id) in
+-                                    [("LoDesign page", "help.appPage"), ("GitHub", "help.github"), ("getartcraft.com", "help.website")]
+-                                {
+-                                    let url = designcraft_engine::links::get(&id[5..]).unwrap_or_default();
+-                                    if Link::new(text).url(url.to_string()).id_salt(id).show(ui).clicked() {
+-                                        asks.push(Ask::Run(id, json!({})));
+-                                    }
+-                                }
+-                            });
+-                        });
+-                        if crate::about::discord_framework(ui, tr("Join our Discord"), "start_discord") {
+-                            asks.push(Ask::Run("help.discord", json!({})));
+-                        }
+-                    });
+-                });
++                // LoDesign has no website or community of its own: its icon where DesignCraft has the ArtCraft
++                // community box, its links and Discord button.
++                Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| {
++                    crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect, crate::about::BRAND);
++                })
++                .id_salt("start_mark")
++                .extent(PictureSize::Thumb(ThumbSize::Large))
++                .show(ui);
+                 if !rows.is_empty() {
+                     Text::new(tr("Recent files")).role(TypeRole::BodyStrong).sizing(Sizing::FillWidth).show(ui);
+                     TileRow::new().id_salt("start_recent").show(ui, |ui, _| {
+diff --git a/crates/ui-egui/src/i18n/tests.rs b/crates/ui-egui/src/i18n/tests.rs
+index f6c6d39..0bf2097 100644
+--- a/crates/ui-egui/src/i18n/tests.rs
++++ b/crates/ui-egui/src/i18n/tests.rs
+@@ -546,7 +546,7 @@ fn interface_strings() -> HashSet<&'static str> {
+     keys.extend(designcraft_geom::Unit::ALL.iter().map(|unit| unit.label()));
+     // So do the About window's tab names, app descriptions and the credits' column and sort labels.
+     keys.extend(crate::about::ABOUT_TABS);
+-    keys.extend(crate::about::SIBLINGS.iter().map(|(_, _, what)| *what));
++    // LoDesign's About lists no other ArtCraft apps (no `SIBLINGS`).
+     keys.extend(crate::credits::NameMode::ALL.iter().map(|mode| mode.label()));
+     keys.extend(crate::credits::SortKey::ALL.iter().flat_map(|key| [key.label().0, key.label().1]));
+     // Docking chrome labels reach `tr` through craft-ui's localizer.
+diff --git a/crates/ui-egui/src/menus/quick_apply.rs b/crates/ui-egui/src/menus/quick_apply.rs
+index a0df310..8227717 100644
+--- a/crates/ui-egui/src/menus/quick_apply.rs
++++ b/crates/ui-egui/src/menus/quick_apply.rs
+@@ -310,7 +310,6 @@ const NOT_SEARCHED: &[&str] = &[
+     "window.panel.closeGroup",
+     // A window edge, an app page, a recent file, a swatch or color group.
+     "window.resize",
+-    "help.app",
+     "app.openRecent",
+     "app.swatchOptionsDialog",
+     "app.colorGroupOptionsDialog",
+diff --git a/crates/ui-egui/src/menus/run.rs b/crates/ui-egui/src/menus/run.rs
+index 0044668..31706d9 100644
+--- a/crates/ui-egui/src/menus/run.rs
++++ b/crates/ui-egui/src/menus/run.rs
+@@ -1370,14 +1370,6 @@ fn run_ui_part5(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
+             Ok(json!(app.ui.about))
+         }
+         "help.checkForUpdates" => crate::updates_ui::check(app),
+-        "help.app" => match p.get("app").and_then(Value::as_str) {
+-            Some(slug) if !slug.is_empty() && slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
+-                let url = format!("{}/apps/{slug}", designcraft_engine::links::WEBSITE);
+-                app.ui.pending_urls.push(url.clone());
+-                Ok(json!({"url": url}))
+-            }
+-            _ => Err("help.app: give `app` (e.g. \"photocraft\")".into()),
+-        },
+         h if h.starts_with("help.") && designcraft_engine::links::get(&h[5..]).is_some() => {
+             let url = designcraft_engine::links::get(&h[5..]).unwrap_or_default().to_string();
+             app.ui.pending_urls.push(url.clone());
+diff --git a/crates/ui-egui/src/menus/tables.rs b/crates/ui-egui/src/menus/tables.rs
+index f63197b..71faa54 100644
+--- a/crates/ui-egui/src/menus/tables.rs
++++ b/crates/ui-egui/src/menus/tables.rs
+@@ -660,19 +660,9 @@ pub const MENUS: &[(&str, &[&str])] = &[
+     ),
+     (
+         "Help",
+-        &[
+-            "ui:help.discord",
+-            "-",
+-            "ui:help.appPage",
+-            "ui:help.github",
+-            "ui:help.issues",
+-            "ui:help.website",
+-            "-",
+-            "cmd:file.newSample",
+-            "-",
+-            "ui:help.checkForUpdates",
+-            "ui:help.about",
+-        ],
++        // LoDesign has no website or community of its own, and updates through its installer: none of
++        // DesignCraft's links, and no Check for Updates.
++        &["cmd:file.newSample", "-", "ui:help.about"],
+     ),
+ ];
+ 
+diff --git a/crates/ui-egui/src/menus/tests.rs b/crates/ui-egui/src/menus/tests.rs
+index ee2c07c..a7dfa45 100644
+--- a/crates/ui-egui/src/menus/tests.rs
++++ b/crates/ui-egui/src/menus/tests.rs
+@@ -3959,7 +3959,8 @@ fn help_links_are_enabled_without_a_document() {
+     let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+     assert!(app.session.active().is_none());
+     let ids: Vec<&str> = UI_COMMANDS.iter().map(|c| c.0).filter(|id| id.starts_with("help.")).collect();
+-    assert!(ids.contains(&"help.discord") && ids.contains(&"help.github"), "{ids:?}");
++    // LoDesign's Help has no links (no help.discord, help.github…): About is what's left to check.
++    assert!(ids.contains(&"help.about") && !ids.contains(&"help.discord") && !ids.contains(&"help.github"), "{ids:?}");
+     for id in ids {
+         assert!(menu_enabled(&app, id), "{id} must work from the start screen");
+     }
+diff --git a/crates/ui-egui/src/menus/tree.rs b/crates/ui-egui/src/menus/tree.rs
+index b1069e7..1d73e92 100644
+--- a/crates/ui-egui/src/menus/tree.rs
++++ b/crates/ui-egui/src/menus/tree.rs
+@@ -105,8 +105,6 @@ pub enum AppMenuItem {
+ /// The macOS application menu. Settings… is `app.preferences`, which `native_menu_tree` leaves out of Edit.
+ pub const MAC_APP_MENU: &[AppMenuItem] = &[
+     AppMenuItem::Cmd { id: "dc-about", label: "About LoDesign", command: "help.about" },
+-    AppMenuItem::Cmd { id: "dc-updates", label: "Check for Updates…", command: "help.checkForUpdates" },
+-    AppMenuItem::Cmd { id: "dc-discord", label: "Join the ArtCraft Discord…", command: "help.discord" },
+     AppMenuItem::Sep,
+     AppMenuItem::Cmd { id: "dc-settings", label: "Settings…", command: "app.preferences" },
+     AppMenuItem::Language,
+diff --git a/crates/ui-egui/src/menus/ui_commands.rs b/crates/ui-egui/src/menus/ui_commands.rs
+index 2b7ee77..66b7a63 100644
+--- a/crates/ui-egui/src/menus/ui_commands.rs
++++ b/crates/ui-egui/src/menus/ui_commands.rs
+@@ -475,12 +475,8 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
+         "{on?: bool, at?: [x, y] (points from the canvas's top-left)} — the Contextual Task Bar stays where it is (or at `at`) instead of following the selection; with neither, toggles",
+     ),
+     ("window.taskBarReset", "Reset Bar Position", None, "{} — the Contextual Task Bar follows the selection again, under it"),
+-    ("help.discord", "Join the ArtCraft Discord…", None, "{} — opens https://discord.gg/artcraft in the browser"),
+-    ("help.appPage", "LoDesign Website…", None, "{} — opens https://getartcraft.com/apps/designcraft"),
+-    ("help.github", "LoDesign on GitHub…", None, "{} — opens https://github.com/storytold/designcraft"),
+-    ("help.issues", "Report an Issue…", None, "{} — opens the GitHub issue tracker"),
+-    ("help.website", "ArtCraft Website…", None, "{} — opens https://getartcraft.com"),
+-    ("help.app", "ArtCraft App Page…", None, "{app} — opens https://getartcraft.com/apps/{app} (e.g. photocraft)"),
++    // No help.discord, help.appPage, help.github, help.issues, help.website or help.app: LoDesign has no
++    // website or community of its own.
+     (
+         "help.about",
+         "About LoDesign",
+diff --git a/crates/ui-egui/src/updates_ui.rs b/crates/ui-egui/src/updates_ui.rs
+index 1a8e53b..ee28f10 100644
+--- a/crates/ui-egui/src/updates_ui.rs
++++ b/crates/ui-egui/src/updates_ui.rs
+@@ -13,6 +13,11 @@ use craft_update::updater::Status;
+ #[cfg(not(target_arch = "wasm32"))]
+ use craft_update::updater::{Action, Updater};
+ 
++/// Who installs LoDesign's updates: its installer's daily task (install/atualizar.ps1). LoDesign has no releases in
++/// DesignCraft's update feed, so its updater would offer DesignCraft's and replace this build with them: the desktop
++/// app marks every copy managed by this (`set_updates_managed`), and Help ▸ Check for Updates says how it updates.
++pub const INSTALLER: &str = "LoDesign's installer";
++
+ pub(crate) struct Runtime {
+     #[cfg(not(target_arch = "wasm32"))]
+     updater: Updater,
+@@ -156,7 +161,11 @@ pub(crate) fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
+         if let Some(who) = rt.managed {
+             if rt.managed_window_open {
+                 let tr = |s: &str| crate::i18n::tr(&app.ui.language, s).to_string();
+-                let message = tr("Updates are managed by {who}.").replace("{who}", who);
++                let message = if who == INSTALLER {
++                    tr("LoDesign updates itself: every day it looks for a new version and installs it.")
++                } else {
++                    tr("Updates are managed by {who}.").replace("{who}", who)
++                };
+                 rt.managed_window_open = message_dialog(&ctx, "updates_managed_dialog", tr("LoDesign Updates"), message, tr("OK"));
+             }
+             return;

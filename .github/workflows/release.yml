@@ -1,0 +1,183 @@
+name: Release
+
+# Every Sunday: take the newest DesignCraft, apply the LoDesign layer, test, build and publish a
+# release with LoDesign-windows-x64.exe (the app) and LoDesign-cli-windows-x64.exe (its MCP
+# server). Nothing is published when DesignCraft, the layer and this workflow haven't changed since
+# the last release, or when any step fails (the last release stays the latest).
+
+on:
+  schedule:
+    - cron: "0 6 * * 0" # Sunday 06:00 UTC (03:00 in Brasilia)
+  push:
+    branches: [main]
+    paths: ["layer/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "DesignCraft branch or commit"
+        default: main
+      skip_tests:
+        description: "Publish without running the tests"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    # Compiling the tests takes 1h30 and the release build about 1h, from a cold cache more.
+    timeout-minutes: 330
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keep the schedule alive
+        # GitHub turns off scheduled workflows in public repos after 60 days without activity.
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
+            date -u +%F > .github/keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Keep the weekly release schedule alive"
+            git push
+          fi
+
+      - name: Build the LoDesign tree
+        id: tree
+        run: |
+          bash layer/build-tree.sh upstream "${{ inputs.ref || 'main' }}"
+          up=$(git -C upstream rev-parse HEAD~3)
+          # A hash of what goes into the build, layer/ and this workflow: commits that leave both
+          # alone (README, installer) don't make a new release.
+          tag="build-${up:0:9}-$(git rev-parse HEAD:layer HEAD:.github/workflows/release.yml | git hash-object --stdin | cut -c1-7)"
+          echo "upstream=$up" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "fonts=$(sed -n 's/^ *craft-fonts-ref: *\([0-9a-f]*\).*/\1/p' upstream/.github/workflows/release.yml)" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists: nothing new to build."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: No update check reaches DesignCraft's releases
+        if: steps.tree.outputs.skip != 'true'
+        # LoDesign updates through install/atualizar.ps1: a check of DesignCraft's releases would
+        # offer to replace LoDesign with DesignCraft.
+        run: bash layer/update-guard.sh upstream
+
+      - name: Fetch craft-i18n
+        if: steps.tree.outputs.skip != 'true'
+        # The translations, renamed to match the tree (layer/i18n.sh). REQUIRED fails the build
+        # instead of leaving the app in English only.
+        run: |
+          bash layer/i18n.sh craft-i18n upstream
+          echo "CRAFT_I18N_DIR=$(cygpath -w "$PWD/craft-i18n")" >> "$GITHUB_ENV"
+          echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+
+      - name: Fetch craft-fonts
+        if: steps.tree.outputs.skip != 'true' && steps.tree.outputs.fonts != ''
+        run: |
+          git init -q craft-fonts
+          git -C craft-fonts fetch -q --depth=1 https://github.com/storytold/craft-fonts.git "${{ steps.tree.outputs.fonts }}"
+          git -C craft-fonts checkout -q FETCH_HEAD
+          # A Windows path: cargo's build scripts can't read Git Bash's /d/a/... form. REQUIRED fails
+          # the build instead of leaving the Japanese, Chinese and Korean fonts out of the app.
+          echo "CRAFT_FONTS_DIR=$(cygpath -w "$PWD/craft-fonts")" >> "$GITHUB_ENV"
+          echo "CRAFT_FONTS_REQUIRED=1" >> "$GITHUB_ENV"
+
+      - name: Rust
+        if: steps.tree.outputs.skip != 'true'
+        run: rustup update stable --no-self-update && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.tree.outputs.skip != 'true'
+        with:
+          workspaces: upstream
+          # The cache holds compiled dependencies, not results: a failed run still saves it.
+          cache-on-failure: true
+
+      - name: More virtual memory
+        if: steps.tree.outputs.skip != 'true'
+        # The runner's 16 GB and small paging file ran out compiling DesignCraft's test binaries
+        # ("The paging file is too small for this operation to complete", os error 1455).
+        uses: al-cheb/configure-pagefile-action@v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 32GB
+          disk-root: "D:"
+
+      - name: nextest
+        if: steps.tree.outputs.skip != 'true' && !inputs.skip_tests
+        # The test runner DesignCraft's CI uses, at the version its .config/nextest.toml requires.
+        run: curl -sSfL https://get.nexte.st/0.9.150/windows-tar | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin"
+
+      - name: Test
+        if: steps.tree.outputs.skip != 'true' && !inputs.skip_tests
+        shell: pwsh
+        working-directory: upstream
+        env:
+          # The test profile, not --release: under the release profile's thin LTO every test binary
+          # takes long to link (Loloshop's first run spent 3h50 compiling its tests that way).
+          # Without debug info. Every default workspace member.
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          # A temp folder with no 8.3 short name in its path. The runner's own TEMP is
+          # C:\Users\RUNNER~1\..., which the Craft apps' file grants compare with the long name the
+          # files resolve to (runneradmin); Illostrator's tests failed on it. Rust's temp_dir() reads
+          # TMP first.
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: |
+          # DesignCraft tests that fail on Windows by DesignCraft's own doing, listed with the
+          # reason in layer/skip-tests.txt.
+          $skip = @(Get-Content ..\layer\skip-tests.txt | ForEach-Object { ($_ -replace '#.*', '').Trim() } | Where-Object { $_ } | ForEach-Object { '--skip'; $_ })
+          # nextest, as DesignCraft's CI: each test in its own process. Under a plain `cargo test`
+          # the ui-egui tests of Loloshop and Illostrator shared one process, which ran out of
+          # memory on the runner (2026-12). A few tests are timing-sensitive under a loaded runner:
+          # a failed test runs once more. A real failure fails twice. Doctests are left out.
+          cargo nextest run --locked --no-fail-fast --retries 1 -- @skip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build
+        if: steps.tree.outputs.skip != 'true'
+        shell: pwsh
+        working-directory: upstream
+        env:
+          # Static C runtime, as DesignCraft's own Windows packages: no VC++ redistributable needed.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          DESIGNCRAFT_REQUIRE_WINRES: "1"
+        run: |
+          # designcraft-cli is the MCP server the Claude Desktop runs (install/instalar.ps1).
+          cargo build --release --locked -p designcraft -p designcraft-cli --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish
+        if: steps.tree.outputs.skip != 'true'
+        run: |
+          up="${{ steps.tree.outputs.upstream }}"
+          tag="${{ steps.tree.outputs.tag }}"
+          mkdir -p dist
+          cp "upstream/target/$TARGET/release/designcraft.exe" dist/LoDesign-windows-x64.exe
+          cp "upstream/target/$TARGET/release/designcraft-cli.exe" dist/LoDesign-cli-windows-x64.exe
+          {
+            echo "LoDesign built from DesignCraft [\`${up:0:9}\`](https://github.com/storytold/designcraft/commit/$up) and this repository at \`$(git rev-parse --short=7 HEAD)\`."
+            prev=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+            prev_up=$(echo "$prev" | sed -n 's/^build-\([0-9a-f]*\)-.*/\1/p')
+            if [ -n "$prev_up" ] && [ "$prev_up" != "${up:0:9}" ]; then
+              echo
+              echo "What's new in DesignCraft since the last release: https://github.com/storytold/designcraft/compare/$prev_up...$up"
+            fi
+          } > dist/notes.md
+          gh release create "$tag" dist/LoDesign-windows-x64.exe dist/LoDesign-cli-windows-x64.exe \
+            --title "LoDesign $(date -u +%F) (DesignCraft ${up:0:9})" \
+            --notes-file dist/notes.md --latest

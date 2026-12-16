@@ -1,0 +1,5 @@
+# The DesignCraft checkout layer/build-tree.sh turns into LoDesign (and its build output).
+/upstream/
+/craft-fonts/
+/craft-i18n/
+/dist/
