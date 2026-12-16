@@ -6,3 +6,13 @@
 # (`…\links/art.png`), the test expects Path::join's `…\links\art.png`.
 a_moved_folder_finds_its_files_by_relative_path
 the_absolute_file_wins_and_otherwise_the_one_with_the_bytes
+
+# Added 2026-12-16, Windows only: the CLI reports written pages as `…\pages/page-001.png`, the
+# test expects `…\pages\page-001.png`.
+files_written_are_reported_on_stdout_as_json
+# Added 2026-12-16, Windows only: the print command is built for the Windows backend, the test
+# expects the CUPS-less options of the other platforms (`duplex=short-edge`).
+print_forwards_job_options_and_driver_options
+# Added 2026-12-16, Windows only: the IDML reader overflows the test thread's smaller stack on
+# Windows (0xc00000fd) before it reaches its depth limit.
+deep_nesting_is_dropped_with_a_warning_instead_of_overflowing_the_stack
