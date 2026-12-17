@@ -8,7 +8,6 @@
   </defs>
   <g clip-path="url(#tile)">
     <rect width="512" height="512" fill="url(#field)"/>
-
     <!-- Sparkles from the pencil's tip, like a wand. -->
     <g fill="#ffd23f" stroke="#f08c1e" stroke-width="4" stroke-linejoin="round">
       <path d="M430 110 L 442 146 L 478 158 L 442 170 L 430 206 L 418 170 L 382 158 L 418 146 Z"/>
@@ -16,61 +15,57 @@
       <path d="M370 58 L 375 72 L 389 77 L 375 82 L 370 96 L 365 82 L 351 77 L 365 72 Z"/>
     </g>
     <!-- Body. -->
-    <path d="M100 540 C 104 444 150 370 232 366 C 314 370 360 444 364 540 Z" fill="#7b2ff2"/>
-    <!-- The ruff: a big lavender mane around the neck. -->
-    <path d="M140 262 C 114 288 110 318 124 338 C 108 362 116 390 142 398 C 144 424 170 436 192 426 C 206 446 236 446 248 428 C 266 440 294 432 300 408 C 326 410 342 388 334 366 C 354 350 354 320 334 306 C 342 286 330 266 310 262 Z" fill="#e3d2ff" stroke="#9a6bf0" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M100 540 C 104 444 150 370 232 366 C 314 370 360 444 364 540 Z" fill="#7b2ff2" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+    <!-- Head: a rounded skull, a gentle stop, the long muzzle tapering to the nose. -->
+    <path d="M148 238 C 140 186 180 146 236 146 C 276 146 296 168 302 196 C 326 210 352 226 366 242 C 378 256 372 272 356 276 C 326 282 300 290 280 300 C 250 314 202 312 176 296 C 156 284 150 262 148 238 Z" fill="#8b3dff" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+    <!-- Cheek fluff. -->
+    <path d="M150 244 C 140 264 146 286 166 296 C 170 290 176 294 180 300 C 162 286 152 266 150 244 Z" fill="#6a25d6"/>
+    <!-- The pale stripe over the eye, up the forehead: his eyebrow. -->
+    <path d="M226 150 C 238 152 250 152 262 150 C 262 170 272 186 296 198 C 280 196 262 188 250 176 C 238 166 230 158 226 150 Z" fill="#e3d2ff"/>
+    <!-- The head outline again, over the cheek, blaze and chin. -->
+    <path d="M148 238 C 140 186 180 146 236 146 C 276 146 296 168 302 196 C 326 210 352 226 366 242 C 378 256 372 272 356 276 C 326 282 300 290 280 300 C 250 314 202 312 176 296 C 156 284 150 262 148 238 Z" fill="none" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+    <!-- Nose. -->
+    <ellipse cx="364" cy="250" rx="15" ry="12" fill="#120d1c"/>
+    <ellipse cx="359" cy="245" rx="5" ry="3" fill="#ffffff" opacity="0.6"/>
+    <!-- Smile, inside the muzzle. -->
+    <path d="M344 264 C 334 275 320 279 306 276" fill="none" stroke="#2a1040" stroke-width="6" stroke-linecap="round"/>
+    <!-- A closed, happy eye. -->
+    <path d="M244 212 C 252 224 270 224 280 210" fill="none" stroke="#2a0f55" stroke-width="7" stroke-linecap="round"/>
+    <!-- Blush. -->
+    <ellipse cx="232" cy="256" rx="17" ry="9" fill="#ff8fb5" opacity="0.55"/>
+    <!-- The ruff, over the bottom of the head: a big lavender mane framing the face, tufts under the jaw. -->
+    <path d="M334 306 C 342 296 340 288 330 286 C 318 296 302 290 292 292 C 280 304 262 304 252 302 C 238 314 214 312 204 304 C 188 310 170 300 168 290 C 154 290 146 274 150 260 C 140 252 140 240 146 232 C 118 258 108 300 124 338 C 108 362 116 390 142 398 C 144 424 170 436 192 426 C 206 446 236 446 248 428 C 266 440 294 432 300 408 C 326 410 342 388 334 366 C 354 350 354 320 334 306 Z" fill="#e3d2ff" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
     <g fill="none" stroke="#c4a6f5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M142 350 L 154 364 L 160 348"/>
       <path d="M184 398 L 196 412 L 202 396"/>
       <path d="M238 404 L 248 418 L 258 404"/>
       <path d="M292 376 L 300 392 L 310 378"/>
+      <path d="M214 340 L 224 354 L 232 340"/>
     </g>
-
-    <!-- Head: a rounded skull, a gentle stop, the long muzzle tapering to the nose. -->
-    <path d="M148 238 C 140 186 180 146 236 146 C 276 146 296 168 302 196 C 326 210 352 226 366 242 C 378 256 372 272 356 276 C 326 282 300 290 280 300 C 250 314 202 312 176 296 C 156 284 150 262 148 238 Z" fill="#8b3dff"/>
-    <!-- Cheek fluff. -->
-    <path d="M148 238 C 136 260 142 286 164 298 C 170 290 176 294 180 300 C 160 286 150 264 148 238 Z" fill="#6a25d6"/>
-    <!-- The narrow white blaze up the forehead. -->
-    <path d="M226 148 C 238 150 250 150 262 148 C 262 170 272 186 296 198 C 280 196 262 188 250 176 C 238 166 230 158 226 148 Z" fill="#e3d2ff"/>
-    <!-- The pale chin and lower muzzle. -->
-    <path d="M362 268 C 340 286 306 296 282 300 C 262 310 238 312 220 308 C 250 300 278 288 300 276 C 322 266 344 264 362 268 Z" fill="#e3d2ff"/>
-    <!-- Nose. -->
-    <ellipse cx="364" cy="250" rx="15" ry="12" fill="#120d1c"/>
-    <ellipse cx="359" cy="245" rx="5" ry="3" fill="#ffffff" opacity="0.6"/>
-    <!-- Smile. -->
-    <path d="M344 268 C 334 279 320 283 306 280" fill="none" stroke="#2a1040" stroke-width="6" stroke-linecap="round"/>
-    <!-- A closed, happy eye. -->
-    <path d="M244 212 C 252 224 270 224 280 210" fill="none" stroke="#2a0f55" stroke-width="7" stroke-linecap="round"/>
-    <!-- Blush. -->
-    <ellipse cx="232" cy="256" rx="17" ry="9" fill="#ff8fb5" opacity="0.55"/>
-    <g transform="translate(166 194) rotate(-40) scale(0.95)">
-      <path d="M-34 0 L -16 -64 L 16 -62 L 32 0 Z" fill="#5b22c2"/>
-      
-      <path d="M-16 -64 L 16 -62 L 38 -30 Z" fill="#4c1a9e"/>
+    <!-- A black top hat with a pink band, tipped back. -->
+    <g transform="translate(20 -14) rotate(-12 196 160)">
+      <rect x="146" y="44" width="104" height="110" rx="8" fill="#241a38" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+      <rect x="146" y="114" width="104" height="24" fill="#ff4f7b" stroke="#1a1028" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="118" y="146" width="160" height="22" rx="11" fill="#2f2247" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M162 58 L 162 104" stroke="#4a3a6b" stroke-width="8" stroke-linecap="round"/>
     </g>
-    <g transform="translate(290 184) rotate(34) scale(1.0)">
+    <!-- The ear in front of the hat, its tip folded forward. -->
+    <g transform="translate(250 162) rotate(6) scale(1.05)">
       <path d="M-34 0 L -16 -64 L 16 -62 L 32 0 Z" fill="#7b2ff2"/>
       <path d="M-20 -6 L -8 -54 L 10 -52 L 18 -6 Z" fill="#ff8fb5"/>
-      <path d="M-16 -64 L 16 -62 L 38 -30 Z" fill="#4c1a9e"/>
-    </g>
-
-    <!-- A black top hat with a pink band, on the middle of his head. -->
-    <g transform="translate(28 4) rotate(-8 196 160)">
-      <rect x="146" y="44" width="104" height="110" rx="8" fill="#241a38"/>
-      <rect x="146" y="114" width="104" height="24" fill="#ff4f7b"/>
-      <rect x="118" y="146" width="160" height="22" rx="11" fill="#2f2247"/>
-      <path d="M162 58 L 162 104" stroke="#4a3a6b" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-16 -64 L 16 -62 L 38 -30 Z" fill="#4c1a9e" stroke="#1a1028" stroke-width="6.5" stroke-linejoin="round"/>
+      <path d="M-34 0 L -16 -64 L 16 -62 L 32 0" fill="none" stroke="#1a1028" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <!-- The pencil, held up in his front paw. -->
     <g transform="translate(346 404) rotate(-48)">
-      <rect x="-86" y="-14" width="28" height="28" rx="8" fill="#ff8fb5" stroke="#2a1d4a" stroke-width="4"/>
-      <rect x="-62" y="-14" width="22" height="28" fill="#c9c3d6" stroke="#2a1d4a" stroke-width="4"/>
-      <rect x="-40" y="-14" width="150" height="28" fill="#ffd23f" stroke="#2a1d4a" stroke-width="4"/>
+      <rect x="-86" y="-14" width="28" height="28" rx="8" fill="#ff8fb5" stroke="#1a1028" stroke-width="5"/>
+      <rect x="-62" y="-14" width="22" height="28" fill="#c9c3d6" stroke="#1a1028" stroke-width="5"/>
+      <rect x="-40" y="-14" width="150" height="28" fill="#ffd23f" stroke="#1a1028" stroke-width="5"/>
       <path d="M-40 -4 L 110 -4" stroke="#f0a91e" stroke-width="4"/>
-      <path d="M110 -14 L 150 0 L 110 14 Z" fill="#f5c690" stroke="#2a1d4a" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M136 -5 L 150 0 L 136 5 Z" fill="#2a1d4a"/>
+      <path d="M110 -14 L 150 0 L 110 14 Z" fill="#f5c690" stroke="#1a1028" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M136 -5 L 150 0 L 136 5 Z" fill="#1a1028"/>
     </g>
-    <ellipse cx="346" cy="404" rx="32" ry="27" fill="#e3d2ff" stroke="#9a6bf0" stroke-width="5"/>
-    <path d="M324 392 C 328 384 336 382 340 388 M 340 388 C 344 380 354 380 358 388 M 358 388 C 362 382 370 384 372 392" fill="none" stroke="#a77ff0" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="404" rx="32" ry="27" fill="#e3d2ff" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M324 392 C 328 384 336 382 340 388 M 340 388 C 344 380 354 380 358 388 M 358 388 C 362 382 370 384 372 392" fill="none" stroke="#1a1028" stroke-width="4.5" stroke-linecap="round"/>
   </g>
 </svg>
