@@ -13,7 +13,19 @@ publica um Release. Assim as novidades do DesignCraft chegam sozinhas. É irmão
 
 ## Instalar
 
-No PowerShell:
+Baixe e abra o **[Lolo Installer](https://github.com/PimentaBrrt/loloshop/releases/download/instalador/Lolo-Installer.exe)**, que instala o Loloshop, o Illostrator e o LoDesign. Ele deixa escolher os apps,
+baixa a versão mais nova de cada um, cria os atalhos, liga a atualização automática e conecta ao
+Claude Desktop. Para remover: **Configurações › Apps › Apps instalados › Lolo Installer**.
+
+O instalador não tem assinatura digital, então o Windows pode desconfiar dele:
+
+- **"O Windows protegeu o computador"** (SmartScreen): clique em **Mais informações** e depois em
+  **Executar assim mesmo**.
+- **"Uma política de Controle de Aplicativo bloqueou este arquivo"** (Controle Inteligente de
+  Aplicativos): o Windows consulta a reputação do arquivo na Microsoft, e às vezes a segunda
+  tentativa já abre. Se continuar bloqueando, use o comando abaixo.
+
+Ou, sem o instalador, no PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/PimentaBrrt/lodesign/main/install/instalar.ps1 | iex
@@ -25,17 +37,9 @@ O log fica em `%LOCALAPPDATA%\Programs\LoDesign\atualizar.log`. Rodar o comando 
 seguro: atualiza tudo sem duplicar nada. Para remover:
 `%LOCALAPPDATA%\Programs\LoDesign\desinstalar.ps1`.
 
-Os apps não têm assinatura digital, então o Windows pode desconfiar deles:
-
-- **"O Windows protegeu o computador"** (SmartScreen): clique em **Mais informações** e depois em
-  **Executar assim mesmo**.
-- **"Uma política de Controle de Aplicativo bloqueou este arquivo"** (Controle Inteligente de
-  Aplicativos): o Windows consulta a reputação do arquivo na Microsoft, e às vezes a segunda
-  tentativa já abre.
-
 ### No Claude Desktop
 
-A instalação também registra o servidor MCP `lodesign` no Claude Desktop (o `lodesign-cli.exe`,
+O instalador também registra o servidor MCP `lodesign` no Claude Desktop (o `lodesign-cli.exe`,
 instalado junto com o app). Depois de fechar e abrir o Claude, dá para pedir coisas como "monta um
 cartaz A4 com um título grande e uma foto no LoDesign e exporta em PDF". O Claude lê a pasta
 Imagens e só grava em `Imagens\LoDesign Claude`; ele não precisa do LoDesign aberto.
