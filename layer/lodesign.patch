@@ -1,5 +1,5 @@
 diff --git a/apps/designcraft-cli/src/args.rs b/apps/designcraft-cli/src/args.rs
-index d66ca27..1b0901e 100644
+index d66ca27..a0aae6a 100644
 --- a/apps/designcraft-cli/src/args.rs
 +++ b/apps/designcraft-cli/src/args.rs
 @@ -15,8 +15,8 @@ use serde_json::Value;
@@ -13,6 +13,30 @@ index d66ca27..1b0901e 100644
  
  /// Headless LoDesign: run commands, export, script, serve MCP, benchmark and validate
  #[derive(Parser, Debug)]
+@@ -82,7 +82,7 @@ pub(crate) enum Command {
+     /// The freedesktop thumbnailer for Linux file managers: it only reads the saved preview, so a file without one fails.
+     #[command(after_help = EXIT_STATUS)]
+     Thumbnail(ThumbnailArgs),
+-    /// Discord, website, app page and GitHub links
++    /// The app's website and community links: none in LoDesign, which has no website or community of its own
+     #[command(after_help = EXIT_STATUS)]
+     Links,
+ }
+diff --git a/apps/designcraft-cli/src/commands.rs b/apps/designcraft-cli/src/commands.rs
+index 3c75723..63a5dfb 100644
+--- a/apps/designcraft-cli/src/commands.rs
++++ b/apps/designcraft-cli/src/commands.rs
+@@ -24,8 +24,8 @@ pub(crate) fn dispatch(command: Command, io: &mut Io) -> Result<(), CliError> {
+         Command::ValidatePdf(a) => validate_pdf(&a, io),
+         Command::Thumbnail(a) => thumbnail(&a),
+         Command::Links => {
+-            use designcraft_engine::links::{APP_PAGE, DISCORD, GITHUB, ISSUES, WEBSITE};
+-            outln!(io, "Discord   {DISCORD}\nWebsite   {WEBSITE}\nApp page  {APP_PAGE}\nGitHub    {GITHUB}\nIssues    {ISSUES}");
++            // DesignCraft lists its Discord, website, app page and GitHub here: LoDesign has none of its own.
++            outln!(io, "LoDesign has no website or community links.");
+             Ok(())
+         }
+     }
 diff --git a/apps/designcraft-cli/tests/it/args.rs b/apps/designcraft-cli/tests/it/args.rs
 index 38ac0e3..52018ec 100644
 --- a/apps/designcraft-cli/tests/it/args.rs
@@ -27,6 +51,19 @@ index 38ac0e3..52018ec 100644
      assert!(long.contains("Exit status:"), "{long:?}");
      let short = run(&["-h"]).succeeded("-h");
      assert!(short.contains("Usage: designcraft-cli"), "{short:?}");
+diff --git a/apps/designcraft-cli/tests/it/in_process.rs b/apps/designcraft-cli/tests/it/in_process.rs
+index decbb8e..70b4bae 100644
+--- a/apps/designcraft-cli/tests/it/in_process.rs
++++ b/apps/designcraft-cli/tests/it/in_process.rs
+@@ -97,7 +97,7 @@ fn commands_describe_and_links() {
+ 
+     let (code, out, err) = run(&["links"]);
+     assert_eq!((code, err.as_str()), (0, ""));
+-    assert!(out.contains("discord"), "{out}");
++    assert!(out.contains("no website") && !out.contains("discord"), "{out}");
+ }
+ 
+ #[test]
 diff --git a/apps/designcraft/build.rs b/apps/designcraft/build.rs
 index 7795e0a..76da386 100644
 --- a/apps/designcraft/build.rs
