@@ -1,39 +1,32 @@
-diff --git a/apps/designcraft-cli/src/main.rs b/apps/designcraft-cli/src/main.rs
-index ab404a9..809986d 100644
---- a/apps/designcraft-cli/src/main.rs
-+++ b/apps/designcraft-cli/src/main.rs
-@@ -82,14 +82,9 @@ Options:
- Prints {"completed": n, "results": [...]}, plus failedIndex / failedCommand / error and a
- non-zero exit when a step fails."#;
+diff --git a/apps/designcraft-cli/src/args.rs b/apps/designcraft-cli/src/args.rs
+index d66ca27..1b0901e 100644
+--- a/apps/designcraft-cli/src/args.rs
++++ b/apps/designcraft-cli/src/args.rs
+@@ -15,8 +15,8 @@ use serde_json::Value;
+ /// The end of every `--help`.
+ const EXIT_STATUS: &str = "Exit status:\n  0  success\n  1  the command failed\n  2  usage error\n\nA process ended by a signal exits 128 + the signal number (130 for Ctrl-C), as in the shell.";
  
--/// The links line under the usage block.
-+/// The links line under the usage block: none in LoDesign, which has no website or community of its own.
- fn usage_footer() -> String {
--    format!(
--        "\nCommunity: {}  ·  {}  ·  {}",
--        designcraft_engine::links::DISCORD,
--        designcraft_engine::links::APP_PAGE,
--        designcraft_engine::links::GITHUB
--    )
-+    String::new()
- }
+-/// The top-level `--help` ends with the links (the engine's `links`; a test keeps them equal), the environment and the exit status.
+-const TOP_NOTES: &str = "Community: https://discord.gg/artcraft  ·  https://getartcraft.com/apps/designcraft  ·  https://github.com/storytold/designcraft\n\nExit status:\n  0  success\n  1  the command failed\n  2  usage error\n\nA process ended by a signal exits 128 + the signal number (130 for Ctrl-C), as in the shell.";
++/// The top-level `--help` ends with the exit status. DesignCraft puts its community links first: LoDesign has no website or community of its own.
++const TOP_NOTES: &str = "Exit status:\n  0  success\n  1  the command failed\n  2  usage error\n\nA process ended by a signal exits 128 + the signal number (130 for Ctrl-C), as in the shell.";
  
- /// stdout went away. A reader that stopped early (a closed pipe) ends the program quietly, as
+ /// Headless LoDesign: run commands, export, script, serve MCP, benchmark and validate
+ #[derive(Parser, Debug)]
 diff --git a/apps/designcraft-cli/tests/it/args.rs b/apps/designcraft-cli/tests/it/args.rs
-index c8f0a60..c535c04 100644
+index 38ac0e3..52018ec 100644
 --- a/apps/designcraft-cli/tests/it/args.rs
 +++ b/apps/designcraft-cli/tests/it/args.rs
-@@ -85,8 +85,8 @@ fn with_no_arguments_it_prints_the_usage_block_and_fails() {
+@@ -79,7 +79,8 @@ fn with_no_arguments_it_prints_the_usage_and_fails_with_2() {
  fn help_goes_to_stdout_and_succeeds_in_all_three_spellings() {
      let long = run(&["--help"]).succeeded("--help");
-     assert!(long.starts_with("usage: designcraft-cli run"), "{long:?}");
--    // The community links are under the usage block, for someone who has nowhere else to ask.
+     assert!(long.starts_with("Headless LoDesign"), "{long:?}");
 -    assert!(long.contains("Community:") && long.contains("discord"), "{long:?}");
-+    // LoDesign has no community links to put under the usage block.
++    // LoDesign has no community links to put in the help.
 +    assert!(!long.contains("Community:") && !long.contains("discord"), "{long:?}");
-     for spelling in ["-h", "help"] {
-         assert_eq!(run(&[spelling]).succeeded(spelling), long, "{spelling} prints the same help");
-     }
+     assert!(long.contains("Exit status:"), "{long:?}");
+     let short = run(&["-h"]).succeeded("-h");
+     assert!(short.contains("Usage: designcraft-cli"), "{short:?}");
 diff --git a/apps/designcraft/build.rs b/apps/designcraft/build.rs
 index 7795e0a..76da386 100644
 --- a/apps/designcraft/build.rs
@@ -54,10 +47,10 @@ index 7795e0a..76da386 100644
          // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
          res.set("ProductVersion", &built_version);
 diff --git a/apps/designcraft/src/main.rs b/apps/designcraft/src/main.rs
-index 3c984da..831a4cf 100644
+index 9e6d1e2..eae37dd 100644
 --- a/apps/designcraft/src/main.rs
 +++ b/apps/designcraft/src/main.rs
-@@ -663,12 +663,10 @@ fn main() -> std::process::ExitCode {
+@@ -672,12 +672,10 @@ fn main() -> std::process::ExitCode {
                  // The craft UI framework's runtime, before the context's first pass (it refuses to install
                  // inside one): the whole interface is the framework's.
                  app.install_native_framework(&cc.egui_ctx, cc);
@@ -381,10 +374,10 @@ index e38e23c..5f21f6b 100644
  mod tests {
      use super::{DesignApp, Rect, json, pos2, vec2};
 diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
-index 52a49b6..bd6a232 100644
+index 2a74d17..9f1bcbd 100644
 --- a/crates/ui-egui/src/app.rs
 +++ b/crates/ui-egui/src/app.rs
-@@ -423,7 +423,13 @@ impl DesignApp {
+@@ -424,7 +424,13 @@ impl DesignApp {
          if self.custom_titlebar {
              chrome::resize_borders(self, ui);
          }
@@ -398,7 +391,7 @@ index 52a49b6..bd6a232 100644
              ctx.open_url(egui::OpenUrl::new_tab(url));
          }
          crate::control::object_style_witness::finish(&ctx, self.ui.dialog.as_ref().is_some_and(|dialog| dialog.id == crate::object_style_dialog::ID));
-@@ -730,3 +736,23 @@ mod second_window_geometry_tests {
+@@ -731,3 +737,23 @@ mod second_window_geometry_tests {
          assert_eq!(at, None, "no position: the platform places it");
      }
  }
@@ -481,10 +474,10 @@ index 22a75b7..9c69c8c 100644
                      Text::new(tr("Recent files")).role(TypeRole::BodyStrong).sizing(Sizing::FillWidth).show(ui);
                      TileRow::new().id_salt("start_recent").show(ui, |ui, _| {
 diff --git a/crates/ui-egui/src/i18n/tests.rs b/crates/ui-egui/src/i18n/tests.rs
-index f6c6d39..0bf2097 100644
+index ab18e28..a1e9863 100644
 --- a/crates/ui-egui/src/i18n/tests.rs
 +++ b/crates/ui-egui/src/i18n/tests.rs
-@@ -546,7 +546,7 @@ fn interface_strings() -> HashSet<&'static str> {
+@@ -559,7 +559,7 @@ fn interface_strings() -> HashSet<&'static str> {
      keys.extend(designcraft_geom::Unit::ALL.iter().map(|unit| unit.label()));
      // So do the About window's tab names, app descriptions and the credits' column and sort labels.
      keys.extend(crate::about::ABOUT_TABS);
@@ -506,7 +499,7 @@ index a0df310..8227717 100644
      "app.swatchOptionsDialog",
      "app.colorGroupOptionsDialog",
 diff --git a/crates/ui-egui/src/menus/run.rs b/crates/ui-egui/src/menus/run.rs
-index 0044668..31706d9 100644
+index c1b7263..50bf2e0 100644
 --- a/crates/ui-egui/src/menus/run.rs
 +++ b/crates/ui-egui/src/menus/run.rs
 @@ -1370,14 +1370,6 @@ fn run_ui_part5(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
@@ -525,10 +518,10 @@ index 0044668..31706d9 100644
              let url = designcraft_engine::links::get(&h[5..]).unwrap_or_default().to_string();
              app.ui.pending_urls.push(url.clone());
 diff --git a/crates/ui-egui/src/menus/tables.rs b/crates/ui-egui/src/menus/tables.rs
-index f63197b..71faa54 100644
+index aec9d77..5967036 100644
 --- a/crates/ui-egui/src/menus/tables.rs
 +++ b/crates/ui-egui/src/menus/tables.rs
-@@ -660,19 +660,9 @@ pub const MENUS: &[(&str, &[&str])] = &[
+@@ -668,19 +668,9 @@ pub const MENUS: &[(&str, &[&str])] = &[
      ),
      (
          "Help",
@@ -579,10 +572,10 @@ index b1069e7..1d73e92 100644
      AppMenuItem::Cmd { id: "dc-settings", label: "Settings…", command: "app.preferences" },
      AppMenuItem::Language,
 diff --git a/crates/ui-egui/src/menus/ui_commands.rs b/crates/ui-egui/src/menus/ui_commands.rs
-index 2b7ee77..66b7a63 100644
+index 070cfc9..f985c0b 100644
 --- a/crates/ui-egui/src/menus/ui_commands.rs
 +++ b/crates/ui-egui/src/menus/ui_commands.rs
-@@ -475,12 +475,8 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
+@@ -480,12 +480,8 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
          "{on?: bool, at?: [x, y] (points from the canvas's top-left)} — the Contextual Task Bar stays where it is (or at `at`) instead of following the selection; with neither, toggles",
      ),
      ("window.taskBarReset", "Reset Bar Position", None, "{} — the Contextual Task Bar follows the selection again, under it"),
